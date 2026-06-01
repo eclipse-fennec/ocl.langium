@@ -414,8 +414,9 @@ describe('OclEvaluator - Let & If', () => {
 
 describe('OclEvaluator - Tuple', () => {
   it('should evaluate tuple literal', async () => {
+    // The ocl.engine backend represents OCL tuples as a Map (part name -> value).
     const result = await evalExpr("Tuple{name = 'John', age = 30}", null);
-    expect(result).toEqual({ name: 'John', age: 30 });
+    expect(result).toEqual(new Map<string, unknown>([['name', 'John'], ['age', 30]]));
   });
 });
 

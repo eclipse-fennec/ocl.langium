@@ -38,6 +38,9 @@ export type { EvalOptions, ConstraintEvalResult, OclEvaluationResult, OclOperati
 // EMF Bridge
 export { OclEmfBridge } from './language/ocl-emf-bridge.js';
 
+// AST converter: Langium AST -> @emfts/ocl.model metamodel (consumed by @emfts/ocl.engine)
+export { OclAstConverter } from './bridge/OclAstConverter.js';
+
 // Utilities
 export { splitQualifiedPath } from './utils.js';
 

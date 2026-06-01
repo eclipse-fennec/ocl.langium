@@ -21,7 +21,7 @@
  *   TypeExpLiteral       → TypeExp
  */
 
-import type { EClass, EStructuralFeature, EOperation, EClassifier } from '@emfts/core';
+import type { EClass, EStructuralFeature, EOperation } from '@emfts/core';
 import type {
   Expression,
   OclDocument,
@@ -75,7 +75,6 @@ import type {
   Variable,
   OperationCallExp,
   PropertyCallExp,
-  IteratorExp,
   IterateExp,
   IfExp,
   LetExp,
@@ -89,9 +88,6 @@ import type {
   CollectionLiteralExp,
   TupleLiteralExp,
   TypeExp,
-  CollectionItem as EmfCollectionItem,
-  CollectionRange as EmfCollectionRange,
-  TupleLiteralPart,
   OclType,
 } from '@emfts/ocl.model';
 import {
@@ -103,6 +99,28 @@ const ITERATOR_OPERATIONS = new Set([
   'select', 'reject', 'collect', 'collectNested',
   'forAll', 'exists', 'any', 'one', 'isUnique',
   'sortedBy', 'closure',
+]);
+
+/**
+ * Parameterless OCL standard-library operations. The grammar does not record
+ * whether a dot navigation had `()` (e.g. `s.size` and `s.size()` parse alike),
+ * so a zero-argument `DotExpression` whose feature is one of these is treated
+ * as an operation call (dispatched by ocl.engine's stdlib) rather than a
+ * property access. Mirrors the stdlib in @emfts/ocl.engine.
+ */
+const NO_ARG_OPERATIONS = new Set([
+  // OclAny
+  'oclIsUndefined', 'oclIsInvalid', 'oclType', 'oclAsSet', 'oclContainer', 'oclContents', 'toString',
+  // String
+  'size', 'toUpper', 'toUpperCase', 'toLower', 'toLowerCase', 'trim', 'characters',
+  'toInteger', 'toReal', 'toBoolean',
+  // Number
+  'abs', 'floor', 'ceiling', 'round',
+  // Boolean
+  'not',
+  // Collection
+  'isEmpty', 'notEmpty', 'flatten', 'sum', 'first', 'last',
+  'asSet', 'asBag', 'asSequence', 'asOrderedSet',
 ]);
 
 /**
@@ -347,8 +365,8 @@ export class OclAstConverter {
   }): OclExpression {
     const source = this.convertExpression(expr.source);
 
-    if (expr.arguments.length > 0) {
-      // Operation call: source.feature(args)
+    if (expr.arguments.length > 0 || NO_ARG_OPERATIONS.has(expr.feature)) {
+      // Operation call: source.feature(args) — incl. parameterless stdlib ops
       const e = this.factory.createOperationCallExp();
       e.ownedSource = source;
       e.name = expr.feature;
@@ -478,7 +496,8 @@ export class OclAstConverter {
   }): OperationCallExp {
     const e = this.factory.createOperationCallExp();
     e.ownedSource = this.convertExpression(expr.operand);
-    e.name = expr.op === '-' ? 'unaryMinus' : expr.op;
+    // Engine dispatches '-' with zero arguments as unary negation.
+    e.name = expr.op;
     return e;
   }
 
@@ -623,7 +642,7 @@ export class OclAstConverter {
   // Helpers
   // ============================================================
 
-  private mapCollectionKind(kind: string): string {
+  private mapCollectionKind(kind: string): EmfCollectionKind {
     switch (kind) {
       case 'Set': return EmfCollectionKind.Set;
       case 'OrderedSet': return EmfCollectionKind.OrderedSet;
